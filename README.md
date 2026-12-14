@@ -64,7 +64,13 @@ that loads at boot, so it costs no memory. No Microsoft file is shipped. Each st
 
 ## Use
 
-Download `ZENFIX9X.EXE` from the [releases](../../releases), copy it into the guest and run it from an MS-DOS prompt:
+Download from the [releases](../../releases):
+
+* **`ZENFIX9X.ISO`**: attach it to the VM as a CD and double-click `INSTALL.BAT` on it, then restart Windows.
+  `STATUS.BAT` and `UNDO.BAT` do the other two jobs. The CD has no autorun.
+* or `ZENFIX9X.EXE` alone: copy it into the guest and run it from an MS-DOS prompt.
+
+Options:
 
 ```
 ZENFIX9X            check the CPU, write the patched copy, replace KERNEL32.DLL at the next restart
@@ -99,7 +105,8 @@ So the 9 switches that fit are enough for this reproducer on Windows 95; the 5 l
 
 ## Building
 
-`build.sh` builds into `build/`, with i686-w64-mingw32-gcc (mingw-w64) and a host gcc:
+`build.sh` builds into `build/`, with i686-w64-mingw32-gcc (mingw-w64) and a host gcc; `mkiso.sh` then makes
+`build/ZENFIX9X.ISO` (genisoimage) from it and the files in `iso/`:
 
 * `ZENFIX9X.EXE`: the patcher (i586, no SSE/MMX, imports only KERNEL32, PE subsystem 4.0, so it runs on a bare
   Windows 95).
@@ -114,6 +121,7 @@ So the 9 switches that fit are enough for this reproducer on Windows 95; the 5 l
 | `src/zenfix9x.c` | the Windows program (CPU check, backup, `WININIT.INI`, options) |
 | `src/hosttest.c` | build-machine test driver |
 | `test/thunktst.c` | the reproducer |
+| `iso/` | the batch files and README of the install CD |
 | `docs/` | investigation, how the patch works, how to test |
 
 ## License
