@@ -1,0 +1,106 @@
+# ZEN2FIX
+
+A one-time patch of the local `KERNEL32.DLL` of **Windows 95 and Windows 98** guests that crash at random in a virtual
+machine on an **AMD Zen 2** host.
+
+> **Test status:** tested only on an **AMD Ryzen 9 3900XT** (Zen 2) host, with Windows 98 SE and Windows 95 OSR2.5
+> guests in QEMU/KVM running nested (KVM inside a KVM virtual machine). It still needs testing on other Zen 2 CPUs
+> (Ryzen 3000 desktop, Ryzen 4000/5000 APUs with Zen 2 cores, EPYC Rome, Threadripper 3000), on other Zen generations
+> (Zen, Zen+, Zen 3, Zen 4, Zen 5), without nesting, and under VMware, VirtualBox and Hyper-V. Reports are welcome; see
+> [docs/TESTING.md](docs/TESTING.md).
+
+## The problem
+
+On a Zen 2 host, Windows 95/98 guests crash at random: fault dialogs at impossible addresses (Explorer in `COMCTL32`,
+`KERNEL32`), jumps to address 0, blue screens and hangs. Captures show the stack pointer moved by amounts that no
+instruction in the program could produce. All of it happens around the places where `KERNEL32.DLL` switches between a
+16-bit and a 32-bit stack (`QT_Thunk`, `FT_Thunk`, the 16→32 callback helper and the other 16↔32 glue).
+
+The cause is in the CPU, not in Windows: the crashes disappear completely when the host's **stack engine** (the part of
+the CPU that tracks `ESP` changes from push/pop/call/ret) is switched off through a model-specific register. Inside
+the guest, a VM exit placed right at every stack switch also makes them disappear. Serialising instructions without an
+exit, delays of the same length, and refilling the return-stack predictor do not.
+
+The full investigation, the exact crashing instructions and all experiments are in
+[docs/INVESTIGATION.md](docs/INVESTIGATION.md).
+
+## Results
+
+Crash reproducer `THUNKTST 45 cb 28`, Windows 98 SE, 4 VMs in parallel, one fresh VM per run:
+
+| KERNEL32 | clean runs | unpatched in the same round |
+|---|---|---|
+| unpatched | 59/188 over four rounds | |
+| `cpuid` at the 10 QT_Thunk/FT_Thunk switches | 8/8, 59/60 | 2/8, 20/60 |
+| ZEN2FIX format 1 (10 switches), installed by the tool | 58/60 | 20/60 |
+| **ZEN2FIX format 2 (all 16 switches), installed by the tool** | **180/180** | 17/60 |
+
+Windows 95 OSR2.5: see [Windows 95](#windows-95) below.
+
+## What the patch does
+
+Every 16↔32 bit stack switch in `KERNEL32.DLL` is found by its byte pattern and moved into the unused zero bytes at
+the end of a code section, with a `cpuid` instruction next to it (registers saved and restored with plain `mov`, no
+stack operations). `cpuid` makes the hypervisor take a VM exit, and the world switch clears the state that corrupts
+`ESP`. Details: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
+
+It works like patcher9x: it changes your own copy of the file once, keeps the original as a backup, and adds nothing
+that loads at boot, so it costs no memory. No Microsoft file is shipped. Each stack switch costs one extra VM exit
+(a few microseconds).
+
+| Windows | switches patched |
+|---|---|
+| 98 SE (4.10.2222) | 16 of 16 |
+| 95 OSR2.5 | 9 of 14 (the file has no room for the other 5) |
+| 98 first edition, 95 RTM/OSR1/OSR2 | untested; patched if the byte patterns match |
+| ME | refused for now (untested; System File Protection restores `KERNEL32.DLL`) |
+
+## Use
+
+Download `ZEN2FIX.EXE` from the [releases](../../releases), copy it into the guest and run it from an MS-DOS prompt:
+
+```
+ZEN2FIX            check the CPU, write the patched copy, replace KERNEL32.DLL at the next restart
+                   (a copy patched by an older ZEN2FIX is updated: the backup is patched again)
+ZEN2FIX /STATUS    show whether KERNEL32.DLL is patched and what the CPU check says
+ZEN2FIX /UNDO      put the original back at the next restart
+ZEN2FIX /FORCE     patch without the AMD family 17h / virtual machine check
+ZEN2FIX /FILE in out   patch a copy of a KERNEL32.DLL (nothing is replaced)
+```
+
+Then restart Windows. The patched copy is `SYSTEM\KERNEL32.Z2N`, the backup `SYSTEM\KERNEL32.Z2B`; `WININIT.INI`
+swaps the file before Windows starts.
+
+The CPU check patches only when the CPU reports AMD family 17h (Zen, Zen+, Zen 2) and a hypervisor. On Zen 3 and later
+(family 19h, 1Ah) use `/FORCE` to test it. `/FORCE` never patches a CPU without the `cpuid` instruction (386, early
+486), which would crash on the patched code. Do not use it on real hardware: it only adds cost there.
+
+Keep a backup of the VM disk before patching.
+
+## Windows 95
+
+Windows 95 OSR2.5 shows the same crash (an Explorer page fault in `COMCTL32` in the first unpatched test run). Results
+of the patched vs unpatched test round: *in progress*.
+
+## Building
+
+`build.sh` builds into `build/`, with i686-w64-mingw32-gcc (mingw-w64) and a host gcc:
+
+* `ZEN2FIX.EXE`: the patcher (i586, no SSE/MMX, imports only KERNEL32, PE subsystem 4.0, so it runs on a bare
+  Windows 95).
+* `THUNKTST.EXE`: the crash reproducer used for every test.
+* `z2hosttest`: runs the same patch code on a `KERNEL32.DLL` copy on the build machine and prints the plan.
+
+## Repository
+
+| path | contents |
+|---|---|
+| `src/z2core.c` | the patch logic (signatures, caves, PE handling); portable C, no OS calls |
+| `src/zen2fix.c` | the Windows program (CPU check, backup, `WININIT.INI`, options) |
+| `src/hosttest.c` | build-machine test driver |
+| `test/thunktst.c` | the reproducer |
+| `docs/` | investigation, how the patch works, how to test |
+
+## License
+
+MIT, see [LICENSE](LICENSE). Windows and its files are Microsoft's; this project only patches the copy you own.
