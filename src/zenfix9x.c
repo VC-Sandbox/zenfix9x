@@ -120,7 +120,7 @@ static int run(int argc, char **argv)
 {
     OSVERSIONINFOA v; const char *why; int force = 0, r;
     DWORD n;
-    say("ZENFIX9X 1.0.1 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
+    say("ZENFIX9X 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
     if (argc >= 4 && is_flag(argv[1], "/FILE")) return patch_file(argv[2], argv[3]);
     v.dwOSVersionInfoSize = sizeof v; GetVersionExA(&v);
     if (v.dwPlatformId != VER_PLATFORM_WIN32_WINDOWS) { say("this is for Windows 95/98 only\r\n"); return 1; }
@@ -153,11 +153,7 @@ static int run(int argc, char **argv)
     why = cpu_check();
     if (why && (!force || !has_cpuid())) {
         say("not patched: "); say(why); say("\r\n");
-        if (has_cpuid()) {
-            say("the check reads the CPU this Windows sees now; under emulation (QEMU TCG, Bochs, 86Box) or a hypervisor\r\n");
-            say("that hides the CPU it cannot see an AMD Zen host. If this Windows also runs on an AMD Zen host under\r\n");
-            say("KVM, VMware, VirtualBox or Hyper-V, patch with /FORCE\r\n");
-        }
+        if (has_cpuid()) say("use /FORCE to patch anyway\r\n");
         return 1;
     }
     {   /* an older patch format is updated by patching the kept original again */
