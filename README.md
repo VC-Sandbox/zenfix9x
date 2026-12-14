@@ -100,8 +100,9 @@ Keep a backup of the VM disk before patching.
   KernelEx and patch again if needed (the backup `KERNEL32.Z2B` is kept and stays the original).
 * **Other KERNEL32 patchers.** Programs that patch `KERNEL32.DLL` in memory by searching for byte patterns still find
   their code unless they look for the 16 stack switches listed in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
-  The KernelEx-95 VxD's patch locations do not overlap ZENFIX9X's sites or caves. ZENFIX9X has not been tested with
-  KernelEx installed yet.
+  The KernelEx-95 VxD's patch locations do not overlap ZENFIX9X's sites or caves. With KernelEx 4.5.2 + KernelEx-NG on
+  Windows 98 SE, the patched system passed KernelEx-NG's full self-test (863 checks, 0 failed) and ran VLC,
+  Office and a game without a crash; KernelEx-95 on Windows 95 has not been tested together with it.
 
 ## Windows 95
 
