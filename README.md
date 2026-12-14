@@ -42,7 +42,7 @@ Crash reproducer `THUNKTST 45 cb 28`, Windows 98 SE, 4 VMs in parallel, one fres
 | ZENFIX9X format 1 (10 switches), installed by the tool | 58/60 | 20/60 |
 | **ZENFIX9X format 2 (all 16 switches), installed by the tool** | **180/180** | 17/60 |
 
-Windows 95 OSR2.5: see [Windows 95](#windows-95) below.
+Windows 95 OSR2.5: 60/60 clean patched vs 20/59 unpatched, see [Windows 95](#windows-95) below.
 
 ## What the patch does
 
@@ -87,8 +87,15 @@ Keep a backup of the VM disk before patching.
 
 ## Windows 95
 
-Windows 95 OSR2.5 shows the same crash (an Explorer page fault in `COMCTL32` in the first unpatched test run). Results
-of the patched vs unpatched test round: *in progress*.
+Windows 95 OSR2.5 shows the same kind of crash: in every unpatched failure Explorer page-faults in `COMCTL32.DLL`
+(`BFEDB845`/`BFEDB848`, wrong `EDI`). Same reproducer, 60 s per run, 4 VMs in parallel:
+
+| KERNEL32 | clean runs |
+|---|---|
+| **ZENFIX9X format 2 (9 of 14 switches), installed by the tool** | **60/60** |
+| unpatched, same round | 20/59 (1 VM that did not boot not counted) |
+
+So the 9 switches that fit are enough for this reproducer on Windows 95; the 5 left out were not needed here.
 
 ## Building
 

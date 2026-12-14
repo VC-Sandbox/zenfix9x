@@ -5,8 +5,8 @@ The fix itself is described in [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
 The hunt started while working on KernelEx-NG (an API extension for Windows 98). The problem has nothing to do with
 that project: it happens on a Windows 98 SE without KernelEx-NG (the guest only has the patcher9x VMM patch that
-modern CPUs need). A single pilot run on an unpatched Windows 95 OSR2.5 also crashed (section 6); whether that is the
-same mechanism is not yet shown.
+modern CPUs need). Unpatched Windows 95 OSR2.5 crashes the same way, and the same
+patch removes it there (section 6).
 
 **Scope warning.** Every measurement here was made on one host CPU only: an AMD Ryzen 9 3900XT (Zen 2, family 17h,
 model 71h, CPUID 00870F10). The guests ran in QEMU/KVM *nested* (KVM inside a KVM virtual machine). Nothing was
@@ -34,8 +34,7 @@ system files. Windows 95 addresses are marked as such.
 
 ### What users see
 
-Windows 98 SE running as a virtual machine guest on a Zen 2 host crashes at random (Windows 95: one pilot run only,
-see section 6):
+Windows 98 SE running as a virtual machine guest on a Zen 2 host crashes at random (Windows 95 OSR2.5 too, see section 6):
 
 - **Explorer crashes** after a few folder clicks, while the taskbar repaints, or when programs open and close
   windows. Explorer restarts or the desktop stops responding.
@@ -576,9 +575,20 @@ Cost: in this nested setup a `cpuid` VM exit costs about 8 µs, which made a thu
 tight loop. The effect on normal desktop use was not measured. On a non-nested host the exit is expected
 to be much cheaper; not measured.
 
-Windows 95 OSR2.5: the fix has not been measured yet; results will be added to [README](../README.md) when the test
-is finished. Only a pilot exists so far: in a single run, unpatched Windows 95 OSR2.5 showed an Explorer page fault in
-COMCTL32 `BFEDB848` (no probes; not yet shown to be the same mechanism), and one patched run passed.
+### Windows 95 OSR2.5
+
+Same reproducer and settings (256 MB, 4 VMs in parallel, one fresh overlay per run), no probes inside the guest.
+The patch fits 9 of the 14 switches there (the 8 `QT_Thunk`/`FT_Thunk` switches and the callback entry).
+
+| KERNEL32 | clean runs |
+|---|---|
+| ZENFIX9X format 2, 9 switches, installed by the tool | **60/60** |
+| unpatched, same round, interleaved | 20/59 (39 Explorer fault dialogs; 1 further VM did not boot and is not counted) |
+
+Fisher one-sided p = 7e-17. Every unpatched failure was the same: Explorer page fault in `COMCTL32.DLL` at
+`0137:BFEDB845` or `BFEDB848` with a wrong `EDI` (0 or a code address) and `ESP` 0066FA8C. Without probes it is not
+shown that the mechanism is identical to 98 SE, but the crash appears in the same kind of place (Explorer, COMCTL32,
+next to 16-bit thunk calls) and the same patch removes it.
 
 ---
 
