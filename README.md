@@ -91,6 +91,18 @@ AMD CPUs use `/FORCE` to test it. `/FORCE` never patches a CPU without the `cpui
 
 Keep a backup of the VM disk before patching.
 
+## Compatibility
+
+* **KernelEx 4.x installer.** KernelEx's setup (install, upgrade and uninstall) renames `WINDOWS\SYSBCKUP\KERNEL32.DLL`
+  over `SYSTEM\KERNEL32.DLL` when that file exists (to undo the old KernelEx 4.0 file patch). ZENFIX9X never writes
+  that file, and clean Windows 95 OSR2.5 and 98 SE installs do not have it, but if your system does, installing or
+  removing KernelEx puts an unpatched `KERNEL32.DLL` back. Run `ZENFIX9X /STATUS` after installing or removing
+  KernelEx and patch again if needed (the backup `KERNEL32.Z2B` is kept and stays the original).
+* **Other KERNEL32 patchers.** Programs that patch `KERNEL32.DLL` in memory by searching for byte patterns still find
+  their code unless they look for the 16 stack switches listed in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
+  The KernelEx-95 VxD's patch locations do not overlap ZENFIX9X's sites or caves. ZENFIX9X has not been tested with
+  KernelEx installed yet.
+
 ## Windows 95
 
 Windows 95 OSR2.5 shows the same kind of crash: in every unpatched failure Explorer page-faults in `COMCTL32.DLL`
