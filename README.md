@@ -86,7 +86,9 @@ swaps the file before Windows starts.
 
 The CPU check patches when the CPU reports AMD family 17h or newer (Zen, Zen+, Zen 2, Zen 3, Zen 4, Zen 5) and a
 hypervisor. On Zen generations that do not show the crash the patch only costs the extra VM exits. On Intel and older
-AMD CPUs use `/FORCE` to test it. `/FORCE` never patches a CPU without the `cpuid` instruction (386, early
+AMD CPUs use `/FORCE` to test it. The check reads the CPU that Windows sees at that moment: when you patch under
+emulation (QEMU TCG, Bochs, 86Box) or a hypervisor that hides the CPU, and the same image also runs on an AMD Zen
+host under KVM, VMware, VirtualBox or Hyper-V, use `/FORCE`. `/FORCE` never patches a CPU without the `cpuid` instruction (386, early
 486), which would crash on the patched code. Do not use it on real hardware: it only adds cost there.
 
 Keep a backup of the VM disk before patching.

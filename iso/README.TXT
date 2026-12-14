@@ -1,4 +1,4 @@
-ZENFIX9X 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts
+ZENFIX9X 1.0.1 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts
 https://github.com/VC-Sandbox/zenfix9x
 
 Fixes random crashes (Explorer fault dialogs, EIP 0, blue screens, hangs) of Windows 95/98 guests on AMD Zen 2
