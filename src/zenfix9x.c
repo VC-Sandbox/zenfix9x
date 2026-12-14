@@ -1,13 +1,13 @@
 /*
- * ZEN2FIX - one-time on-disk patch of the local KERNEL32.DLL of Windows 95/98 against the AMD Zen 2 + virtual machine
+ * ZENFIX9X - one-time on-disk patch of the local KERNEL32.DLL of Windows 95/98 against the AMD Zen 2 + virtual machine
  * stack corruption (see z2core.c). Like patcher9x it changes the user's own file and keeps the original as a backup;
  * nothing is loaded at boot and no RAM is used at run time. No Microsoft file is shipped.
  *
- *   ZEN2FIX            check the CPU, write SYSTEM\KERNEL32.Z2N + backup KERNEL32.Z2B, replace at next boot (WININIT.INI)
- *   ZEN2FIX /FORCE     the same without the CPU check
- *   ZEN2FIX /STATUS    report the state of the installed KERNEL32.DLL
- *   ZEN2FIX /UNDO      put the backup back at next boot
- *   ZEN2FIX /FILE IN OUT  patch a copy offline (no CPU check, nothing replaced)
+ *   ZENFIX9X            check the CPU, write SYSTEM\KERNEL32.Z2N + backup KERNEL32.Z2B, replace at next boot (WININIT.INI)
+ *   ZENFIX9X /FORCE     the same without the CPU check
+ *   ZENFIX9X /STATUS    report the state of the installed KERNEL32.DLL
+ *   ZENFIX9X /UNDO      put the backup back at next boot
+ *   ZENFIX9X /FILE IN OUT  patch a copy offline (no CPU check, nothing replaced)
  *
  * The patch adds a cpuid instruction at each 16<->32 bit stack switch. It is only meant for Windows running in a VM on
  * an AMD Zen-family host (family 17h or newer), which is what the default check enforces. CPUs without cpuid (386, early 486) would
@@ -120,7 +120,7 @@ static int run(int argc, char **argv)
 {
     OSVERSIONINFOA v; const char *why; int force = 0, r;
     DWORD n;
-    say("ZEN2FIX 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
+    say("ZENFIX9X 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
     if (argc >= 4 && is_flag(argv[1], "/FILE")) return patch_file(argv[2], argv[3]);
     v.dwOSVersionInfoSize = sizeof v; GetVersionExA(&v);
     if (v.dwPlatformId != VER_PLATFORM_WIN32_WINDOWS) { say("this is for Windows 95/98 only\r\n"); return 1; }
@@ -132,7 +132,7 @@ static int run(int argc, char **argv)
         r = z2_status(b, n, &inf);
         if (r == Z2_PATCHED) {
             say("KERNEL32.DLL is patched (format "); saynum(inf.version); say(")\r\n");
-            if (inf.version < Z2_VERSION) say("an older format: run ZEN2FIX again to update it from the backup\r\n");
+            if (inf.version < Z2_VERSION) say("an older format: run ZENFIX9X again to update it from the backup\r\n");
         }
         if (r == Z2_OK) { say("KERNEL32.DLL is not patched ("); saynum(inf.pre); say(" + "); saynum(inf.post);
             say(" thunk switches and "); saynum(inf.extra); say(" other stack switches found)\r\n"); }
@@ -148,7 +148,7 @@ static int run(int argc, char **argv)
         return 0;
     }
     if (argc >= 2 && is_flag(argv[1], "/FORCE")) force = 1;
-    else if (argc >= 2) { say("usage: ZEN2FIX [/FORCE | /STATUS | /UNDO | /FILE in out]\r\n"); return 1; }
+    else if (argc >= 2) { say("usage: ZENFIX9X [/FORCE | /STATUS | /UNDO | /FILE in out]\r\n"); return 1; }
     if (v.dwMinorVersion >= 90) { say("Windows ME is not tested yet (System File Protection restores KERNEL32.DLL); nothing changed\r\n"); return 1; }
     why = cpu_check();
     if (why && (!force || !has_cpuid())) {
@@ -160,7 +160,7 @@ static int run(int argc, char **argv)
         unsigned char *b = load(k32, &n); struct z2info inf;
         if (b && z2_status(b, n, &inf) == Z2_PATCHED) {
             if (inf.version >= Z2_VERSION) { say("already patched\r\n"); return 0; }
-            if (GetFileAttributesA(zbak) == 0xffffffff) { say("patched by an older ZEN2FIX but the backup "); say(zbak); say(" is missing; nothing changed\r\n"); return 2; }
+            if (GetFileAttributesA(zbak) == 0xffffffff) { say("patched by an older ZENFIX9X but the backup "); say(zbak); say(" is missing; nothing changed\r\n"); return 2; }
             say("updating the patch from the backup "); say(zbak); say("\r\n");
             r = patch_file(zbak, znew);
             if (r) return r;

@@ -1,6 +1,6 @@
 # Testing on other CPUs
 
-ZEN2FIX has only been tested on an **AMD Ryzen 9 3900XT** host (Zen 2), with QEMU/KVM running nested. Help is needed
+ZENFIX9X has only been tested on an **AMD Ryzen 9 3900XT** host (Zen 2), with QEMU/KVM running nested. Help is needed
 to find out:
 
 1. whether **other Zen 2 CPUs** show the crash (Ryzen 3000 desktop, Ryzen 4000/5000 APUs with Zen 2 cores such as
@@ -8,12 +8,12 @@ to find out:
 2. whether **other Zen generations** show it (Zen and Zen+: Ryzen 1000/2000; Zen 3: Ryzen 5000; Zen 4: Ryzen 7000,
    reported affected in patcher9x issue 26; Zen 5: Ryzen 9000), and whether Intel CPUs are free of it;
 3. whether it happens **without nesting** (KVM directly on the host) and under **VMware, VirtualBox and Hyper-V**;
-4. whether ZEN2FIX removes it there.
+4. whether ZENFIX9X removes it there.
 
 ## What you need
 
 * A Windows 98 SE (preferred) or Windows 95 virtual machine, with a snapshot or a copy of its disk.
-* `THUNKTST.EXE` and `ZEN2FIX.EXE` from the release (or built with `build.sh`).
+* `THUNKTST.EXE` and `ZENFIX9X.EXE` from the release (or built with `build.sh`).
 
 ## Procedure
 
@@ -35,8 +35,8 @@ to find out:
    * **HUNG**: the VM no longer responds, or the taskbar is gone.
 4. Restore the snapshot and repeat. **At least 20 runs** are needed for a usable number (on the 3900XT about two
    thirds of unpatched runs failed).
-5. Patch: copy `ZEN2FIX.EXE` to `C:\`, run `C:\ZEN2FIX.EXE` (on Intel or pre-Zen AMD use `ZEN2FIX /FORCE`),
-   restart Windows, check `ZEN2FIX /STATUS` says "patched (format 2)", and make a new snapshot.
+5. Patch: copy `ZENFIX9X.EXE` to `C:\`, run `C:\ZENFIX9X.EXE` (on Intel or pre-Zen AMD use `ZENFIX9X /FORCE`),
+   restart Windows, check `ZENFIX9X /STATUS` says "patched (format 2)", and make a new snapshot.
 6. Repeat steps 1-4 from the patched snapshot, again at least 20 times.
 
 Restoring a snapshot (instead of only rebooting) keeps every run identical.
@@ -54,7 +54,7 @@ Open an issue with:
 | guest | Windows 98 SE 4.10.2222 |
 | unpatched results | 7 OK, 9 FAULTDLG, 3 BSOD, 1 HUNG of 20 |
 | patched results | 20 OK of 20 |
-| `ZEN2FIX /STATUS` output | |
+| `ZENFIX9X /STATUS` output | |
 | fault dialog details (module, EIP, ESP) of a few failures | `EXPLORER caused an invalid page fault in module COMCTL32.DLL at 0137:bfe92752` |
 
 A result of "no crashes unpatched" is just as useful: it tells which CPUs and hypervisors are not affected.

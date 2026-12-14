@@ -1,4 +1,4 @@
-# ZEN2FIX
+# ZENFIX9X
 
 A one-time patch of the local `KERNEL32.DLL` of **Windows 95 and Windows 98** guests that crash at random in a virtual
 machine on an **AMD Zen 2** host.
@@ -14,7 +14,7 @@ machine on an **AMD Zen 2** host.
 The same symptoms are reported in the [patcher9x](https://github.com/JHRobotics/patcher9x) issue tracker on other
 AMD CPUs: Zen 2 (Ryzen 5 Pro 4650G, Ryzen 7 4800H, Ryzen 5 4600G; issues 18, 19, 38) and **Zen 4** (Ryzen 5 7600
 with Windows 95, only with SMT on; issue 26). One reporter saw no problem on Zen/Zen+ (2200G, 2400G) and Zen 3 (5600G,
-5700G); another reports app crashes on a Zen+ 2400G under VMware (issue 21). ZEN2FIX was not tested on any of these.
+5700G); another reports app crashes on a Zen+ 2400G under VMware (issue 21). ZENFIX9X was not tested on any of these.
 
 ## The problem
 
@@ -39,8 +39,8 @@ Crash reproducer `THUNKTST 45 cb 28`, Windows 98 SE, 4 VMs in parallel, one fres
 |---|---|---|
 | unpatched | 59/188 over four rounds | |
 | `cpuid` at the 10 QT_Thunk/FT_Thunk switches | 8/8, 59/60 | 2/8, 20/60 |
-| ZEN2FIX format 1 (10 switches), installed by the tool | 58/60 | 20/60 |
-| **ZEN2FIX format 2 (all 16 switches), installed by the tool** | **180/180** | 17/60 |
+| ZENFIX9X format 1 (10 switches), installed by the tool | 58/60 | 20/60 |
+| **ZENFIX9X format 2 (all 16 switches), installed by the tool** | **180/180** | 17/60 |
 
 Windows 95 OSR2.5: see [Windows 95](#windows-95) below.
 
@@ -64,15 +64,15 @@ that loads at boot, so it costs no memory. No Microsoft file is shipped. Each st
 
 ## Use
 
-Download `ZEN2FIX.EXE` from the [releases](../../releases), copy it into the guest and run it from an MS-DOS prompt:
+Download `ZENFIX9X.EXE` from the [releases](../../releases), copy it into the guest and run it from an MS-DOS prompt:
 
 ```
-ZEN2FIX            check the CPU, write the patched copy, replace KERNEL32.DLL at the next restart
-                   (a copy patched by an older ZEN2FIX is updated: the backup is patched again)
-ZEN2FIX /STATUS    show whether KERNEL32.DLL is patched and what the CPU check says
-ZEN2FIX /UNDO      put the original back at the next restart
-ZEN2FIX /FORCE     patch without the AMD Zen (family 17h or newer) / virtual machine check
-ZEN2FIX /FILE in out   patch a copy of a KERNEL32.DLL (nothing is replaced)
+ZENFIX9X            check the CPU, write the patched copy, replace KERNEL32.DLL at the next restart
+                   (a copy patched by an older ZENFIX9X is updated: the backup is patched again)
+ZENFIX9X /STATUS    show whether KERNEL32.DLL is patched and what the CPU check says
+ZENFIX9X /UNDO      put the original back at the next restart
+ZENFIX9X /FORCE     patch without the AMD Zen (family 17h or newer) / virtual machine check
+ZENFIX9X /FILE in out   patch a copy of a KERNEL32.DLL (nothing is replaced)
 ```
 
 Then restart Windows. The patched copy is `SYSTEM\KERNEL32.Z2N`, the backup `SYSTEM\KERNEL32.Z2B`; `WININIT.INI`
@@ -94,7 +94,7 @@ of the patched vs unpatched test round: *in progress*.
 
 `build.sh` builds into `build/`, with i686-w64-mingw32-gcc (mingw-w64) and a host gcc:
 
-* `ZEN2FIX.EXE`: the patcher (i586, no SSE/MMX, imports only KERNEL32, PE subsystem 4.0, so it runs on a bare
+* `ZENFIX9X.EXE`: the patcher (i586, no SSE/MMX, imports only KERNEL32, PE subsystem 4.0, so it runs on a bare
   Windows 95).
 * `THUNKTST.EXE`: the crash reproducer used for every test.
 * `z2hosttest`: runs the same patch code on a `KERNEL32.DLL` copy on the build machine and prints the plan.
@@ -104,7 +104,7 @@ of the patched vs unpatched test round: *in progress*.
 | path | contents |
 |---|---|
 | `src/z2core.c` | the patch logic (signatures, caves, PE handling); portable C, no OS calls |
-| `src/zen2fix.c` | the Windows program (CPU check, backup, `WININIT.INI`, options) |
+| `src/zenfix9x.c` | the Windows program (CPU check, backup, `WININIT.INI`, options) |
 | `src/hosttest.c` | build-machine test driver |
 | `test/thunktst.c` | the reproducer |
 | `docs/` | investigation, how the patch works, how to test |

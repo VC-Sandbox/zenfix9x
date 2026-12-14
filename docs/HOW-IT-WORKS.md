@@ -7,7 +7,7 @@ Windows 95/98 run 16-bit and 32-bit code side by side. When 32-bit code calls 16
 right after it. These are the points around which every captured corruption happened. On a 16-bit stack only `SP` is
 valid; the high word of `ESP` is not kept by Windows (an interrupt that returns to a 16-bit stack segment can change it).
 
-Windows 98 SE `KERNEL32.DLL` (4.10.2222, base `BFF70000`) has 18 loads of `SS`. ZEN2FIX patches the 16 that switch
+Windows 98 SE `KERNEL32.DLL` (4.10.2222, base `BFF70000`) has 18 loads of `SS`. ZENFIX9X patches the 16 that switch
 between 16-bit and 32-bit stacks:
 
 | address (98 SE) | instructions | direction | `cpuid` placed | role |

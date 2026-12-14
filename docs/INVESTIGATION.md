@@ -353,7 +353,7 @@ TCG the same patch ran correctly (4 x 300 s, about 20 million calls each).
 
 This may be a second, more severe symptom of the same Zen 2 problem. That link is not proven (3 runs, all host
 resets). Run-time patching was
-stopped. ZEN2FIX patches the file on disk (no self-modifying code); 24 runs of file-patched images at the entry
+stopped. ZENFIX9X patches the file on disk (no self-modifying code); 24 runs of file-patched images at the entry
 glue, and all later rounds with on-disk patches (several hundred runs), caused no host reset.
 
 ### 3.9 Excluded causes
@@ -464,7 +464,7 @@ but AMD's erratum text gives no mechanism and this link is not confirmed by AMD.
 | Call-integrity checks around 7 calls | suppressed most crashes (13/16 vs 1/8) |
 | GetDC epilogue moved to a cave | suppressed most crashes in rounds 28-31 (40/60 vs 8/36), not replicated in round 32 (6/12 vs 7/12); the remaining EIP-0 victims also occur unpatched |
 | `cpuid` at all 10 QT/FT_Thunk switches | **worked** (8/8, 59/60) |
-| `cpuid` at all 16 stack switches (ZEN2FIX format 2) | **worked** (180/180) |
+| `cpuid` at all 16 stack switches (ZENFIX9X format 2) | **worked** (180/180) |
 
 Several patches that only relocate code or add checks (call-integrity, GetDC epilogue) lowered the crash rate. They
 change timing and alignment of hot code. They are not fixes: their victims moved to other places.
@@ -510,8 +510,8 @@ Counts are OK runs / runs. Rounds marked "stopped" ended early and are provision
 | 35 (4 VMs) | sync at three positions (delta 0x40 / 0x3C / 0x4C at `BFF92C1E`) | 15/40, 9/40, 12/40; 0 EIP-0 each | control 11/40, 1 EIP-0: inconclusive |
 | 36 (4 VMs) | ESP sync right after `BFF7B510` | 15/60, 0 ResetEvent-frame captures | control 16/60, 5 ResetEvent-frame captures (4 EIP-0 at +0x44, 1 at `BFF7B817`) (p ~ 0.03) |
 | 37 (4 VMs) | `cpuid` at all 10 QT/FT_Thunk switches | **59/60** | control 20/60 (p < 1e-12) |
-| 38 (4 VMs) | ZEN2FIX format 1 installed by the tool (10 sites) | **58/60** | control 20/60 |
-| 39 (4 VMs) | ZEN2FIX format 2 (16 sites) | **180/180** | control 17/60 (p = 6e-34) |
+| 38 (4 VMs) | ZENFIX9X format 1 installed by the tool (10 sites) | **58/60** | control 20/60 |
+| 39 (4 VMs) | ZENFIX9X format 2 (16 sites) | **180/180** | control 17/60 (p = 6e-34) |
 
 Pooled over rounds 4-20: `cpuid` on every QT_Thunk call 57/66; unpatched 27/95.
 
@@ -546,7 +546,7 @@ before it strikes, but a local patch only moves the crash elsewhere. A fix has t
 
 ## 6. The fix and its results
 
-ZEN2FIX patches KERNEL32.DLL on disk, once, with a backup. It finds the 16<->32 stack switches by byte signature (3.6),
+ZENFIX9X patches KERNEL32.DLL on disk, once, with a backup. It finds the 16<->32 stack switches by byte signature (3.6),
 moves each switch into a cave in the zero slack at the end of a code section, and adds a `cpuid` (which always causes
 a VM exit under hardware virtualisation) on the side of the switch where the stack is flat 32-bit. EAX..EDX are saved
 and restored with plain `mov` below ESP (no push/pop). The original site becomes `jmp cave` plus `int3` filler. No
@@ -565,8 +565,8 @@ The tool only runs on an AMD family 17h CPU with the hypervisor bit set (unless 
 |---|---|---|---|
 | Hand-built image, `cpuid` at all 10 switches (round 9) | 8/8 | 0 | 2/8 |
 | Same (round 37) | 59/60 | 1 (callback helper `BFF719BC`, not covered by format 1) | 20/60 |
-| ZEN2FIX format 1, installed by the tool (round 38) | 58/60 | 1 BSOD, 1 hang (one SetEvent `BFF92B9E` push) | 20/60 |
-| ZEN2FIX format 2, 16 sites (round 39) | **180/180** | 0 | 17/60 (p = 6e-34) |
+| ZENFIX9X format 1, installed by the tool (round 38) | 58/60 | 1 BSOD, 1 hang (one SetEvent `BFF92B9E` push) | 20/60 |
+| ZENFIX9X format 2, 16 sites (round 39) | **180/180** | 0 | 17/60 (p = 6e-34) |
 
 Format 1 had 3 failures in 120 runs (rounds 37 and 38); one of them was inside the callback helper that format 2
 covers. Format 2 0/180 vs format 1 3/120: one-sided p = 0.063, so the improvement of format 2 over format 1 is
@@ -613,7 +613,7 @@ Everything above was measured on **one CPU model, AMD Ryzen 9 3900XT, under nest
 3. Guest: Windows 95 / 98 / 98 SE, version of KERNEL32.DLL, other system patches (patcher9x, etc.).
 4. Unpatched: run `THUNKTST 45 cb 28` with Explorer running, several times (10 or more if possible). Count runs that
    finish cleanly vs blue screens, fault dialogs and hangs. Note fault addresses from dialogs and blue screens.
-5. Patched with ZEN2FIX: the same number of runs, same counts. Include the output of `ZEN2FIX /STATUS`.
+5. Patched with ZENFIX9X: the same number of runs, same counts. Include the output of `ZENFIX9X /STATUS`.
 6. Whether normal use (Explorer browsing, taskbar) crashed before and after the patch.
 7. If you can change host MSRs: the result with the stack engine disabled (MSR `C001_1029` bit 19 = 1 on every CPU,
    SMT siblings included) on an unpatched guest. This tells whether your crash is the same bug.

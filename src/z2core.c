@@ -1,5 +1,5 @@
 /*
- * z2core.c - patch logic of ZEN2FIX (portable C, no OS calls).
+ * z2core.c - patch logic of ZENFIX9X (portable C, no OS calls).
  *
  * Problem: Windows 95/98/ME guests on AMD Zen 2 hosts (KVM, nested KVM) crash at random with impossible stack
  * pointers (EIP 0, "ret" to garbage, ESP shifted by +0x44 or odd amounts). The corruption is tied to the 16<->32 bit
