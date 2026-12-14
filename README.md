@@ -9,6 +9,13 @@ machine on an **AMD Zen 2** host.
 > (Zen, Zen+, Zen 3, Zen 4, Zen 5), without nesting, and under VMware, VirtualBox and Hyper-V. Reports are welcome; see
 > [docs/TESTING.md](docs/TESTING.md).
 
+## Reports from other users
+
+The same symptoms are reported in the [patcher9x](https://github.com/JHRobotics/patcher9x) issue tracker on other
+AMD CPUs: Zen 2 (Ryzen 5 Pro 4650G, Ryzen 7 4800H, Ryzen 5 4600G; issues 18, 19, 38) and **Zen 4** (Ryzen 5 7600
+with Windows 95, only with SMT on; issue 26). One reporter saw no problem on Zen/Zen+ (2200G, 2400G) and Zen 3 (5600G,
+5700G); another reports app crashes on a Zen+ 2400G under VMware (issue 21). ZEN2FIX was not tested on any of these.
+
 ## The problem
 
 On a Zen 2 host, Windows 95/98 guests crash at random: fault dialogs at impossible addresses (Explorer in `COMCTL32`,
@@ -64,15 +71,16 @@ ZEN2FIX            check the CPU, write the patched copy, replace KERNEL32.DLL a
                    (a copy patched by an older ZEN2FIX is updated: the backup is patched again)
 ZEN2FIX /STATUS    show whether KERNEL32.DLL is patched and what the CPU check says
 ZEN2FIX /UNDO      put the original back at the next restart
-ZEN2FIX /FORCE     patch without the AMD family 17h / virtual machine check
+ZEN2FIX /FORCE     patch without the AMD Zen (family 17h or newer) / virtual machine check
 ZEN2FIX /FILE in out   patch a copy of a KERNEL32.DLL (nothing is replaced)
 ```
 
 Then restart Windows. The patched copy is `SYSTEM\KERNEL32.Z2N`, the backup `SYSTEM\KERNEL32.Z2B`; `WININIT.INI`
 swaps the file before Windows starts.
 
-The CPU check patches only when the CPU reports AMD family 17h (Zen, Zen+, Zen 2) and a hypervisor. On Zen 3 and later
-(family 19h, 1Ah) use `/FORCE` to test it. `/FORCE` never patches a CPU without the `cpuid` instruction (386, early
+The CPU check patches when the CPU reports AMD family 17h or newer (Zen, Zen+, Zen 2, Zen 3, Zen 4, Zen 5) and a
+hypervisor. On Zen generations that do not show the crash the patch only costs the extra VM exits. On Intel and older
+AMD CPUs use `/FORCE` to test it. `/FORCE` never patches a CPU without the `cpuid` instruction (386, early
 486), which would crash on the patched code. Do not use it on real hardware: it only adds cost there.
 
 Keep a backup of the VM disk before patching.

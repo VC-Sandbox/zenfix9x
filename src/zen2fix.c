@@ -10,7 +10,7 @@
  *   ZEN2FIX /FILE IN OUT  patch a copy offline (no CPU check, nothing replaced)
  *
  * The patch adds a cpuid instruction at each 16<->32 bit stack switch. It is only meant for Windows running in a VM on
- * an AMD Zen 2 (family 17h) host, which is what the default check enforces. CPUs without cpuid (386, early 486) would
+ * an AMD Zen-family host (family 17h or newer), which is what the default check enforces. CPUs without cpuid (386, early 486) would
  * fault on it, so the check also refuses those even with /FORCE.
  * Built with -nostdlib: imports only KERNEL32 so that it runs on a bare Windows 95.
  */
@@ -39,7 +39,8 @@ static void cpuid(unsigned long leaf, unsigned long r[4])
     __asm__ volatile("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(leaf), "c"(0));
 }
 
-/* 0 = Zen 2 family in a VM, else a reason */
+/* 0 = AMD Zen (family 17h: Zen, Zen+, Zen 2) or newer (19h Zen 3/4, 1Ah Zen 5, ...) in a VM, else a reason.
+   Crashes are reported on Zen 2 and Zen 4 (patcher9x issues 18, 19, 26, 38); the patch is harmless on the others. */
 static const char *cpu_check(void)
 {
     unsigned long r[4], fam; static char vend[13];
@@ -49,7 +50,7 @@ static const char *cpu_check(void)
     if (lstrcmpA(vend, "AuthenticAMD")) return "the CPU is not an AMD CPU";
     cpuid(1, r);
     fam = ((r[0] >> 8) & 15) + (((r[0] >> 8) & 15) == 15 ? (r[0] >> 20) & 255 : 0);
-    if (fam != 0x17) return "the CPU is not an AMD Zen/Zen 2 (family 17h)";
+    if (fam < 0x17) return "the CPU is older than AMD Zen (family 17h)";
     if (!(r[2] & 0x80000000ul)) return "Windows is not running in a virtual machine";
     return 0;
 }
@@ -119,7 +120,7 @@ static int run(int argc, char **argv)
 {
     OSVERSIONINFOA v; const char *why; int force = 0, r;
     DWORD n;
-    say("ZEN2FIX 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen 2 hosts\r\n");
+    say("ZEN2FIX 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
     if (argc >= 4 && is_flag(argv[1], "/FILE")) return patch_file(argv[2], argv[3]);
     v.dwOSVersionInfoSize = sizeof v; GetVersionExA(&v);
     if (v.dwPlatformId != VER_PLATFORM_WIN32_WINDOWS) { say("this is for Windows 95/98 only\r\n"); return 1; }
@@ -136,7 +137,7 @@ static int run(int argc, char **argv)
         if (r == Z2_OK) { say("KERNEL32.DLL is not patched ("); saynum(inf.pre); say(" + "); saynum(inf.post);
             say(" thunk switches and "); saynum(inf.extra); say(" other stack switches found)\r\n"); }
         if (r != Z2_OK && r != Z2_PATCHED) report(r, &inf);
-        why = cpu_check(); say("CPU check: "); say(why ? why : "AMD family 17h in a virtual machine - patch applies"); say("\r\n");
+        why = cpu_check(); say("CPU check: "); say(why ? why : "AMD Zen family in a virtual machine - patch applies"); say("\r\n");
         if (GetFileAttributesA(zbak) != 0xffffffff) { say("backup: "); say(zbak); say("\r\n"); }
         return 0;
     }

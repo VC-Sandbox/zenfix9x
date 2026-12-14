@@ -54,8 +54,10 @@ see section 6):
 Inside a crashing program, the dialog typically says "c0000005 info 0/ffffffff": that is a #GP handed to KERNEL32,
 not a page fault.
 
-The same Explorer crashes are reported by other users of Windows 9x on Zen 2 (for example in the patcher9x issue
-tracker: issues #18, #19, #21, #26, #38).
+The same Explorer crashes are reported by other users of Windows 9x in the patcher9x issue tracker: on Zen 2
+(Ryzen 5 Pro 4650G #18, Ryzen 7 4800H #19, Ryzen 5 4600G #38), on **Zen 4** (Ryzen 5 7600 with Windows 95, only with
+SMT on, #26) and on a Zen+ 2400G under VMware (#21). One commenter (#38) saw no problem on Zen/Zen+ (2200G, 2400G) and
+Zen 3 (5600G, 5700G). These reports are not verified here.
 
 ### Test environment
 

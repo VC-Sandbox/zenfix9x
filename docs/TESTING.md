@@ -5,8 +5,8 @@ to find out:
 
 1. whether **other Zen 2 CPUs** show the crash (Ryzen 3000 desktop, Ryzen 4000/5000 APUs with Zen 2 cores such as
    the 4700U or 5700U, Threadripper 3000, EPYC Rome);
-2. whether **other Zen generations** show it (Zen and Zen+: Ryzen 1000/2000; Zen 3: Ryzen 5000; Zen 4: Ryzen 7000;
-   Zen 5: Ryzen 9000), and whether Intel CPUs are free of it;
+2. whether **other Zen generations** show it (Zen and Zen+: Ryzen 1000/2000; Zen 3: Ryzen 5000; Zen 4: Ryzen 7000,
+   reported affected in patcher9x issue 26; Zen 5: Ryzen 9000), and whether Intel CPUs are free of it;
 3. whether it happens **without nesting** (KVM directly on the host) and under **VMware, VirtualBox and Hyper-V**;
 4. whether ZEN2FIX removes it there.
 
@@ -35,7 +35,7 @@ to find out:
    * **HUNG**: the VM no longer responds, or the taskbar is gone.
 4. Restore the snapshot and repeat. **At least 20 runs** are needed for a usable number (on the 3900XT about two
    thirds of unpatched runs failed).
-5. Patch: copy `ZEN2FIX.EXE` to `C:\`, run `C:\ZEN2FIX.EXE` (on Zen 3 or later, or on Intel, use `ZEN2FIX /FORCE`),
+5. Patch: copy `ZEN2FIX.EXE` to `C:\`, run `C:\ZEN2FIX.EXE` (on Intel or pre-Zen AMD use `ZEN2FIX /FORCE`),
    restart Windows, check `ZEN2FIX /STATUS` says "patched (format 2)", and make a new snapshot.
 6. Repeat steps 1-4 from the patched snapshot, again at least 20 times.
 
