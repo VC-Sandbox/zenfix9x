@@ -102,7 +102,9 @@ Keep a backup of the VM disk before patching.
   their code unless they look for the 16 stack switches listed in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
   The KernelEx-95 VxD's patch locations do not overlap ZENFIX9X's sites or caves. With KernelEx 4.5.2 + KernelEx-NG on
   Windows 98 SE, the patched system passed KernelEx-NG's full self-test (863 checks, 0 failed) and ran VLC,
-  Office and a game without a crash; KernelEx-95 on Windows 95 has not been tested together with it.
+  Office and a game without a crash; with KernelEx-95 on Windows 95 OSR2 (KVM) all
+  12 of its KERNEL32 patterns were still found, 7 KernelEx-95 reinstalls with restarts ran without a crash (6 of 7
+  crashed before patching), and the patch stayed in place.
 
 ## Windows 95
 
