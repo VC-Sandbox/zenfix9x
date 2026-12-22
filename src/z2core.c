@@ -18,6 +18,11 @@
  *   Extra:    the 16->32 callback helper (mov ss,esi ; mov esp,ecx ... lss sp,[esp]) and the other 16<->32 glue
  *             switches (6 sites in both). They are applied in this order while cave space lasts (Windows 95 has
  *             little), and the result says how many were left out.
+ * When that layout leaves switches out, a compact one is tried (format 3) that fits all 14 of Windows 95:
+ *   - the QT_Thunk/FT_Thunk calls share one cave: their code is the same up to and including the far return;
+ *   - the two glue switches that end in "mov ss,dx ; mov sp,si ; retf" share one, "sub ebp,ebx" done first by one of them;
+ *   - registers that the code after the switch overwrites are not saved below ESP: EDI holds EAX after QT_Thunk's
+ *     return (xor edi,edi follows), ECX is not kept in the callback helper (movzx ecx,fs:[1Eh] follows).
  * The two remaining SS loads in KERNEL32 (FPU exception handler) are not patched: their stack is not known to be flat.
  */
 #include "z2core.h"
@@ -156,9 +161,90 @@ static int cave_take(struct cave *c, int nc, unsigned long need, unsigned long *
     return -1;
 }
 
+/* ---- compact layout ---- */
+struct item { unsigned char code[64]; unsigned n; int nref, ref[8]; unsigned char at[8]; int back; unsigned long off; int sec; };
+
+static const unsigned char STUB_EDI[] = {     /* EAX kept in EDI */
+    0x8b,0xf8, 0x89,0x5c,0x24,0xf8, 0x89,0x4c,0x24,0xf4, 0x89,0x54,0x24,0xf0, 0x0f,0xa2,
+    0x8b,0xc7, 0x8b,0x5c,0x24,0xf8, 0x8b,0x4c,0x24,0xf4, 0x8b,0x54,0x24,0xf0 };
+static const unsigned char STUB_NOECX[] = {   /* ECX not kept */
+    0x89,0x44,0x24,0xfc, 0x89,0x5c,0x24,0xf8, 0x89,0x54,0x24,0xf0, 0x0f,0xa2,
+    0x8b,0x44,0x24,0xfc, 0x8b,0x5c,0x24,0xf8, 0x8b,0x54,0x24,0xf0 };
+enum { K_QT, K_QTR, K_CB, K_CBR, K_G1, K_G2, K_G3, K_G4 };
+
+static void put(struct item *t, const void *b, unsigned n) { memcpy(t->code + t->n, b, n); t->n += n; }
+static void refer(struct item *t, int site, unsigned at) { t->ref[t->nref] = site; t->at[t->nref] = (unsigned char)at; t->nref++; }
+
+/* build the items; site numbers index site[]/kind[]. 0: the switches are not the ones this layout knows */
+static int compact_items(struct item *it, const int *kind, int ns, const int *cnt)
+{
+    int n = 0, i, k, qt = -1, glue = -1;
+    for (k = K_CB; k <= K_G4; k++) if (cnt[k] != 1) return 0;
+    if (cnt[K_QT] > 8) return 0;
+    for (i = 0; i < ns; i++) {
+        const struct sig *g = &SIGS[kind[i]]; struct item *t;
+        if (kind[i] == K_QT && qt >= 0) { refer(&it[qt], i, 0); continue; }
+        if (kind[i] == K_G4 && glue >= 0) { refer(&it[glue], i, 0); continue; }
+        t = &it[n]; memset(t, 0, sizeof *t); t->back = -1;
+        switch (kind[i]) {
+        case K_QT: qt = n; put(t, CPUID_STUB, sizeof CPUID_STUB); put(t, S_QT, sizeof S_QT); refer(t, i, 0); break;
+        case K_G3: glue = n; put(t, S_G4 + 6, 2); put(t, CPUID_STUB, sizeof CPUID_STUB); put(t, S_G3, sizeof S_G3); refer(t, i, 2); break;
+        case K_G4: return 0;                                     /* K_G3 comes first in SIGS */
+        default:
+            put(t, g->b, g->stub_at);
+            if (kind[i] == K_QTR) put(t, STUB_EDI, sizeof STUB_EDI);
+            else if (kind[i] == K_CB) put(t, STUB_NOECX, sizeof STUB_NOECX);
+            else put(t, CPUID_STUB, sizeof CPUID_STUB);
+            put(t, g->b + g->stub_at, g->move - g->stub_at);
+            refer(t, i, 0); t->back = i; t->n += 5;              /* room for the jmp back */
+        }
+        n++;
+    }
+    return n;
+}
+
+/* largest first into the first section with room */
+static int compact_place(struct item *it, int n, struct cave *c, int nc, unsigned long *moff)
+{
+    unsigned size; int i, left = n;
+    for (size = 64; size; size--)
+        for (i = 0; i < n; i++) if (it[i].n == size) {
+            it[i].sec = cave_take(c, nc, size, &it[i].off, 0);
+            if (it[i].sec < 0) return 0;
+            left--;
+        }
+    return !left && cave_take(c, nc, sizeof MARKER + 1, moff, 0) >= 0;
+}
+
+static unsigned long va_of(const struct pe *p, unsigned long off)
+{
+    int j;
+    for (j = 0; j < p->ns; j++) if (off >= p->s[j].ro && off < p->s[j].ro + p->s[j].rs) return p->base + p->s[j].va + (off - p->s[j].ro);
+    return 0;
+}
+
+static void compact_write(struct pe *p, struct item *it, int n, const unsigned long *site, const int *kind, struct z2info *inf)
+{
+    unsigned char *b = p->b; int i, k, j;
+    for (i = 0; i < n; i++) {
+        struct item *t = &it[i]; unsigned long cva = va_of(p, t->off);
+        memcpy(b + t->off, t->code, t->n);
+        if (t->back >= 0) {
+            unsigned char *q = b + t->off + t->n - 5;
+            q[0] = 0xe9; wr32(q + 1, va_of(p, site[t->back]) + SIGS[kind[t->back]].move - (cva + t->n));
+        }
+        for (k = 0; k < t->nref; k++) {
+            unsigned long so = site[t->ref[k]], sva = va_of(p, so);
+            b[so] = 0xe9; wr32(b + so + 1, cva + t->at[k] - (sva + 5));
+            for (j = 5; j < SIGS[kind[t->ref[k]]].move; j++) b[so + j] = 0xcc;
+            inf->site_va[inf->sites] = sva; inf->cave_va[inf->sites] = cva + t->at[k]; inf->sites++;
+        }
+    }
+}
+
 int z2_patch(unsigned char *b, unsigned long len, struct z2info *inf)
 {
-    struct pe p; struct cave c[MAXSEC], c2[MAXSEC]; int nc = 0, i, k, st, ns, cnt[NSIGS], align;
+    struct pe p; struct cave c[MAXSEC], c2[MAXSEC], c3[MAXSEC]; static struct item it[Z2_MAXSITES]; int nc = 0, i, k, st, ns, cnt[NSIGS], align, left = 0, format = 2;
     unsigned long site[Z2_MAXSITES], coff[Z2_MAXSITES], moff; int kind[Z2_MAXSITES], take[Z2_MAXSITES];
     memset(inf, 0, sizeof *inf);
     if (!pe_parse(&p, b, len)) return Z2_NOTPE;
@@ -180,17 +266,23 @@ int z2_patch(unsigned char *b, unsigned long len, struct z2info *inf)
     for (align = 1; align >= 0; align--) {
         int miss = 0;
         memcpy(c2, c, sizeof c);
-        if (cave_take(c2, nc, sizeof MARKER + 1, &moff, align) < 0) { if (align) continue; return Z2_NOSPACE; }
+        if (cave_take(c2, nc, sizeof MARKER + 1, &moff, align) < 0) { if (align) continue; left = 100; break; }
         for (i = 0; i < ns; i++) {
             take[i] = cave_take(c2, nc, cave_size(&SIGS[kind[i]]), &coff[i], align);
             if (take[i] < 0) { if (SIGS[kind[i]].req) miss = 100; else miss++; }
         }
+        left = miss;
         if (!miss) break;
-        if (!align && miss >= 100) return Z2_NOSPACE;
-        if (align) continue;
+    }
+    if (left) {
+        int n = compact_items(it, kind, ns, cnt);
+        memcpy(c3, c, sizeof c);
+        if (n && compact_place(it, n, c3, nc, &moff)) { compact_write(&p, it, n, site, kind, inf); memcpy(c2, c3, sizeof c2); format = 3; }
+        else if (left >= 100) return Z2_NOSPACE;
+        else cave_take(memcpy(c3, c, sizeof c), nc, sizeof MARKER + 1, &moff, 0);     /* the packed plan's marker place */
     }
     /* all planned: write */
-    for (i = 0; i < ns; i++) {
+    for (i = 0; format == 2 && i < ns; i++) {
         const struct sig *g = &SIGS[kind[i]];
         struct sec *s, *ss = 0; unsigned long so = site[i], co, cva, sva; unsigned char *q; int j;
         if (take[i] < 0) { inf->skipped++; continue; }
@@ -206,8 +298,8 @@ int z2_patch(unsigned char *b, unsigned long len, struct z2info *inf)
         for (j = 5; j < g->move; j++) b[so + j] = 0xcc;
         inf->site_va[inf->sites] = sva; inf->cave_va[inf->sites] = cva; inf->sites++;
     }
-    memcpy(b + moff, MARKER, sizeof MARKER); b[moff + sizeof MARKER] = Z2_VERSION;
-    inf->version = Z2_VERSION;
+    memcpy(b + moff, MARKER, sizeof MARKER); b[moff + sizeof MARKER] = (unsigned char)format;
+    inf->version = format;
     /* raise VirtualSize of each section that received caves */
     for (k = 0; k < nc; k++) {
         struct sec *s = &p.s[c[k].sec];

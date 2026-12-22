@@ -42,7 +42,7 @@ Crash reproducer `THUNKTST 45 cb 28`, Windows 98 SE, 4 VMs in parallel, one fres
 | ZENFIX9X format 1 (10 switches), installed by the tool | 58/60 | 20/60 |
 | **ZENFIX9X format 2 (all 16 switches), installed by the tool** | **180/180** | 17/60 |
 
-Windows 95 OSR2.5: 60/60 clean patched vs 20/59 unpatched, see [Windows 95](#windows-95) below.
+Windows 95 OSR2.5: 96 of 96 clean with all 14 switches patched, see [Windows 95](#windows-95) below.
 
 ## What the patch does
 
@@ -58,7 +58,7 @@ that loads at boot, so it costs no memory. No Microsoft file is shipped. Each st
 | Windows | switches patched |
 |---|---|
 | 98 SE (4.10.2222) | 16 of 16 |
-| 95 OSR2.5 | 9 of 14 (the file has no room for the other 5) |
+| 95 OSR2.5 | 14 of 14 (compact layout, format 3; version 1.0 patched 9) |
 | 98 first edition, 95 RTM/OSR1/OSR2 | untested; patched if the byte patterns match |
 | ME | refused for now (untested; System File Protection restores `KERNEL32.DLL`) |
 
@@ -116,7 +116,18 @@ Windows 95 OSR2.5 shows the same kind of crash: in every unpatched failure Explo
 | **ZENFIX9X format 2 (9 of 14 switches), installed by the tool** | **60/60** |
 | unpatched, same round | 20/59 (1 VM that did not boot not counted) |
 
-So the 9 switches that fit are enough for this reproducer on Windows 95; the 5 left out were not needed here.
+On that plain Windows 95 the 9 switches of version 1.0 were enough. On a Windows 95 with Microsoft's updates (Internet
+Explorer 5.5, DCOM, DirectX) and KernelEx-95 they were not. There, format 3 with all 14 switches, 5 VMs in parallel:
+
+| test | format 2 (9 of 14) | format 3 (14 of 14) |
+|---|---|---|
+| `THUNKTST 45 cb 28`, 60 s, clean runs | 22/36 | **96/96** |
+| ArtWeaver 0.5.7 silent setup, clean runs | 56/63 | **100/100** |
+| Sumatra PDF 1.1 and SISContents starts, runs without a crash | 112/120 | **90/90** |
+
+Three THUNKTST runs of format 3 made before the final version of the test script are not in the table: two were clean, one
+was noted as "no taskbar" without details; it did not come back in the 96 runs with full logging. A format 2 install that left
+switches out is upgraded by running the new `ZENFIX9X.EXE` over it.
 
 ## Building
 

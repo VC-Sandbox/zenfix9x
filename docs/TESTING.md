@@ -36,7 +36,7 @@ to find out:
 4. Restore the snapshot and repeat. **At least 20 runs** are needed for a usable number (on the 3900XT about two
    thirds of unpatched runs failed).
 5. Patch: copy `ZENFIX9X.EXE` to `C:\`, run `C:\ZENFIX9X.EXE` (on Intel or pre-Zen AMD use `ZENFIX9X /FORCE`),
-   restart Windows, check `ZENFIX9X /STATUS` says "patched (format 2)", and make a new snapshot.
+   restart Windows, check `ZENFIX9X /STATUS` says "patched (format 2)" (98 SE) or "(format 3)" (95), and make a new snapshot.
 6. Repeat steps 1-4 from the patched snapshot, again at least 20 times.
 
 Restoring a snapshot (instead of only rebooting) keeps every run identical.

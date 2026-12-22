@@ -25,8 +25,8 @@ Not patched: `lss esp,[esp]` at BFFACB3D and `pop ss` at BFFB079C, both in the f
 stack type is not known for certain, and normal programs almost never get there.
 
 Windows 95 OSR2.5 has the same byte sequences (4 + 4 `QT_Thunk`/`FT_Thunk` switches and the same 6 others) at other
-addresses. Its file has only 452 free bytes in its code sections, enough for the 8 required switches and the callback
-entry (BFF71A45); the other five are left out and the tool says so.
+addresses. Its file has only 452 free bytes in its code sections. The layout below holds 9 of the 14 switches there
+(format 2); the compact layout (format 3) holds all 14.
 
 ## The cave
 
@@ -61,13 +61,27 @@ The rules behind this layout:
 KVM on AMD intercepts it too). A VM exit is a full world switch. That clears the corrupting state; serialising instructions that do not
 exit (such as `iret`) were tested and do not.
 
+### The compact layout (format 3)
+
+Used only when the layout above would leave switches out; a file where everything fits is patched as before, byte for
+byte. It saves space where identical code exists more than once or a register is known to be free:
+
+* the `QT_Thunk`/`FT_Thunk` calls (32→16) end in the same far return, so they share one cave that includes it;
+* two of the glue switches end in the same `mov ss,dx ; mov sp,si ; retf` and share one cave;
+* after a `QT_Thunk` return EDI is free to hold EAX over the `cpuid`, and the callback helper does not need ECX, so those
+  saves are shorter or left out;
+* the largest caves are placed first.
+
+The rules above hold for it unchanged.
+
 ## The file changes
 
 * The cave code goes into the zero bytes between the end of a code section's data (`VirtualSize`) and the end of its
   raw data in the file. The section's `VirtualSize` is raised to cover it. Sections named `_INIT` (discarded after
   start-up) are not used. Caves are 16-byte aligned, or packed when alignment would leave a switch out.
-* A 9-byte marker `KEXZ2FIX` + format number (2) is written into the same space. Format 1 (the first version,
-  10 switches) has no format byte; running the new tool over a format-1 install patches the kept original again.
+* A 9-byte marker `KEXZ2FIX` + format number (2, or 3 for the compact layout) is written into the same space. Format 1 (the first version,
+  10 switches) has no format byte; running the new tool over a format-1 install, or over a
+  format-2 one that left switches out, patches the kept original again.
 * Nothing else changes; the file keeps its size. The PE checksum is not updated; Windows 95 and 98 SE start with the patched file
   regardless (tested).
 * The required `QT_Thunk`/`FT_Thunk` signatures must be found in equal numbers (1 to 8 each), and each optional one at

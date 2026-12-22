@@ -114,6 +114,13 @@ static int patch_file(const char *in, const char *outp)
     return 0;
 }
 
+/* format that patching the kept original would give (0: no usable backup) */
+static int backup_format(void)
+{
+    DWORD n; unsigned char *b = load(zbak, &n); struct z2info inf;
+    return b && z2_patch(b, n, &inf) == Z2_OK ? inf.version : 0;
+}
+
 static int is_flag(const char *a, const char *f) { return lstrcmpiA(a, f) == 0; }
 
 static int run(int argc, char **argv)
@@ -132,7 +139,7 @@ static int run(int argc, char **argv)
         r = z2_status(b, n, &inf);
         if (r == Z2_PATCHED) {
             say("KERNEL32.DLL is patched (format "); saynum(inf.version); say(")\r\n");
-            if (inf.version < Z2_VERSION) say("an older format: run ZENFIX9X again to update it from the backup\r\n");
+            if (inf.version < Z2_VERSION || inf.version < backup_format()) say("an older format: run ZENFIX9X again to update it from the backup\r\n");
         }
         if (r == Z2_OK) { say("KERNEL32.DLL is not patched ("); saynum(inf.pre); say(" + "); saynum(inf.post);
             say(" thunk switches and "); saynum(inf.extra); say(" other stack switches found)\r\n"); }
@@ -159,7 +166,7 @@ static int run(int argc, char **argv)
     {   /* an older patch format is updated by patching the kept original again */
         unsigned char *b = load(k32, &n); struct z2info inf;
         if (b && z2_status(b, n, &inf) == Z2_PATCHED) {
-            if (inf.version >= Z2_VERSION) { say("already patched\r\n"); return 0; }
+            if (inf.version >= Z2_VERSION && inf.version >= backup_format()) { say("already patched\r\n"); return 0; }
             if (GetFileAttributesA(zbak) == 0xffffffff) { say("patched by an older ZENFIX9X but the backup "); say(zbak); say(" is missing; nothing changed\r\n"); return 2; }
             say("updating the patch from the backup "); say(zbak); say("\r\n");
             r = patch_file(zbak, znew);
