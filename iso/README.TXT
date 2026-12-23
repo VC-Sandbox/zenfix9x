@@ -1,4 +1,4 @@
-ZENFIX9X 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts
+ZENFIX9X 1.1 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts
 https://github.com/VC-Sandbox/zenfix9x
 
 Fixes random crashes (Explorer fault dialogs, EIP 0, blue screens, hangs) of Windows 95/98 guests on AMD Zen 2
@@ -16,6 +16,9 @@ Remove:   UNDO.BAT    (ZENFIX9X /UNDO), then restart Windows.
   ZENFIX9X /UNDO      put the original back at the next restart (backup: SYSTEM\KERNEL32.Z2B)
   ZENFIX9X /FORCE     patch without the AMD Zen / virtual machine check
   ZENFIX9X /FILE in out   patch a copy of a KERNEL32.DLL
+
+New in 1.1: on Windows 95 OSR2.5 all 14 stack switches are patched (1.0: 9). If you used 1.0 on Windows 95,
+run INSTALL.BAT again and restart. On Windows 98 SE nothing changes.
 
 THUNKTST.EXE is the crash reproducer: THUNKTST 45 cb 28 (see docs/TESTING.md in the repository).
 Windows ME is refused (untested). Do not use on real hardware.

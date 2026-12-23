@@ -127,7 +127,7 @@ static int run(int argc, char **argv)
 {
     OSVERSIONINFOA v; const char *why; int force = 0, r;
     DWORD n;
-    say("ZENFIX9X 1.0 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
+    say("ZENFIX9X 1.1 - KERNEL32 stack-switch patch for Windows 95/98 in VMs on AMD Zen hosts\r\n");
     if (argc >= 4 && is_flag(argv[1], "/FILE")) return patch_file(argv[2], argv[3]);
     v.dwOSVersionInfoSize = sizeof v; GetVersionExA(&v);
     if (v.dwPlatformId != VER_PLATFORM_WIN32_WINDOWS) { say("this is for Windows 95/98 only\r\n"); return 1; }
